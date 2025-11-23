@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Juegos Interactivos</title>
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+    <header>
+        <h1>Juegos Interactivos</h1>
+        <p>Selecciona un juego para comenzar</p>
+    </header>
+    
+    <div class="game-selection">
+        <div class="game-option" id="word-search-option">
+            <h2>Sopa de Letras</h2>
+            <p>Juego de palabras donde debes encontrar palabras ocultas en una cuadrícula. Puedes jugar contra otro jugador o contra la máquina.</p>
+            <button id="play-word-search">Jugar</button>
+        </div>
+        
+        <div class="game-option" id="snake-option">
+            <h2>Juego de la Serpiente</h2>
+            <p>Controla una serpiente que crece al comer comida. Evita chocar contra las paredes o contra ti mismo.</p>
+            <button id="play-snake">Jugar</button>
+        </div>
+    </div>
+    
+    <div class="game-container" id="word-search-game">
+        <div class="game-header">
+            <h2>Sopa de Letras</h2>
+            <button class="back-button" id="back-from-word-search">Volver</button>
+        </div>
+        
+        <div class="word-search-container">
+            <div class="mode-selection">
+                <button class="mode-button" id="pvp-mode">Jugador vs Jugador</button>
+                <button class="mode-button" id="pvc-mode">Jugador vs Máquina</button>
+            </div>
+            
+            <div class="player-info">
+                <div class="player" id="player1">Jugador 1: 0 puntos</div>
+                <div class="player" id="player2">Jugador 2: 0 puntos</div>
+            </div>
+            
+            <div class="timer" id="word-search-timer">15</div>
+            
+            <div class="word-search-grid" id="word-search-grid"></div>
+            
+            <div class="words-list" id="words-list"></div>
+            
+            <div class="result-message" id="word-search-result" style="display: none;"></div>
+        </div>
+    </div>
+    
+    <div class="game-container snake-game" id="snake-game" tabindex="0">
+        <div class="game-header">
+            <h2>Juego de la Serpiente</h2>
+            <button class="back-button" id="back-from-snake">Volver</button>
+        </div>
+        
+        <div class="snake-container">
+            <div class="snake-score">Puntuación: <span id="snake-score">0</span></div>
+            <div class="snake-grid" id="snake-grid"></div>
+            
+            <div class="game-instructions">
+                Usa las flechas del teclado para mover la serpiente.
+            </div>
+            
+            <div class="snake-controls">
+                <button class="snake-button" id="start-snake">Iniciar</button>
+                <button class="snake-button" id="pause-snake">Pausar</button>
+                <button class="snake-button" id="reset-snake">Reiniciar</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="JAVASCRIPT/script.js"></script>
+</body>
+</html>
