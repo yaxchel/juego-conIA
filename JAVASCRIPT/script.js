@@ -1,4 +1,3 @@
-// --- Constantes del DOM ---
 const gameSelection = document.querySelector('.game-selection');
 const wordSearchOption = document.getElementById('word-search-option');
 const snakeOption = document.getElementById('snake-option');
@@ -21,67 +20,52 @@ const startSnake = document.getElementById('start-snake');
 const pauseSnake = document.getElementById('pause-snake');
 const resetSnake = document.getElementById('reset-snake');
 
-// --- Constantes para el juego de la Serpiente ---
-const GRID_SIZE = 20; // Tamaño de la cuadrícula (20x20)
-const GAME_SPEED = 150; // Velocidad del juego en milisegundos
+const GRID_SIZE = 20;
+const GAME_SPEED = 150;
+const GRID_SIZE_WS = 5; // Reducido a 5x5 para 10 cartas (5 pares)
 
-// --- Constantes para el juego de Sopa de Letras ---
-const GRID_SIZE_WS = 10; // Tamaño de la cuadrícula de Sopa de Letras (10x10)
-
-// --- Variables del juego de Sopa de Letras ---
-let wordSearchMode = 'pvp'; // 'pvp' o 'pvc'
+let wordSearchMode = 'pvp';
 let currentPlayer = 1;
 let player1Score = 0;
 let player2Score = 0;
-let timerValue = 20; // 60 segundos por ronda (se reinicia en cada turno)
+let timerValue = 20;
 let timerInterval;
-// Lista de palabras a buscar
-let words = ['JAVASCRIPT', 'HTML', 'CSS', 'WEB', 'JUEGO', 'SOPA', 'LETRAS', 'PYTHON', 'CODIGO', 'GRID'];
-let foundWords = [];
-let selectedCells = []; // Celdas actualmente seleccionadas
-let isMouseDown = false; // Bandera para rastrear el arrastre del ratón
-let grid = []; // Matriz lógica del tablero
 
-// --- Variables del juego de la Serpiente ---
+let memoryPairs = ['JS', 'HTML', 'CSS', 'WEB', 'CODE'];
+let foundWords = [];
+let selectedCells = [];
+let isLocked = false;
+let grid = [];
+
 let snake = [];
 let food = {};
-let direction = 'right'; // Dirección actual
-let nextDirection = 'right'; // Dirección a la que se moverá en el próximo tick
+let direction = 'right';
+let nextDirection = 'right';
 let gameInterval;
 let isPaused = true;
 let score = 0;
 
-// ==========================================================
-// --- Inicialización y Manejo de Vistas ---
-// ==========================================================
-
 document.addEventListener('DOMContentLoaded', function() {
-    // Esconder los juegos al inicio y mostrar solo la selección
-    showMainMenu(); 
+    showMainMenu();
     
-    // Event listeners para selección de juegos
     document.getElementById('play-word-search').addEventListener('click', showWordSearchGame);
     document.getElementById('play-snake').addEventListener('click', showSnakeGame);
     
-    // Event listeners para botones de regreso
     backFromWordSearch.addEventListener('click', showMainMenu);
     backFromSnake.addEventListener('click', showMainMenu);
     
-    // Event listeners para modos de juego de Sopa de Letras
     pvpMode.addEventListener('click', () => setWordSearchMode('pvp'));
     pvcMode.addEventListener('click', () => setWordSearchMode('pvc'));
     
-    // Event listeners para controles de la Serpiente
     startSnake.addEventListener('click', startSnakeGame);
     pauseSnake.addEventListener('click', pauseSnakeGame);
     resetSnake.addEventListener('click', resetSnakeGame);
     
-    // Inicializar el juego de la Serpiente
     initSnakeGame();
 });
 
 function showMainMenu() {
-    gameSelection.style.display = 'flex'; // Muestra el menú de selección
+    gameSelection.style.display = 'flex';
     wordSearchGame.style.display = 'none';
     snakeGame.style.display = 'none';
     resetWordSearchGame();
@@ -99,12 +83,10 @@ function showSnakeGame() {
     gameSelection.style.display = 'none';
     wordSearchGame.style.display = 'none';
     snakeGame.style.display = 'block';
-    // Se inicializa en initSnakeGame(), solo falta iniciarlo con el botón
+    setTimeout(() => {
+        snakeGame.focus();
+    }, 100);
 }
-
-// ==========================================================
-// --- Lógica del juego de Sopa de Letras ---
-// ==========================================================
 
 function setWordSearchMode(mode) {
     wordSearchMode = mode;
@@ -113,281 +95,176 @@ function setWordSearchMode(mode) {
 }
 
 function initWordSearchGame() {
-    // 1. Reiniciar variables
     foundWords = [];
+    selectedCells = [];
+    isLocked = false;
     player1Score = 0;
     player2Score = 0;
     currentPlayer = 1;
     wordSearchResult.style.display = 'none';
 
-    // 2. Generar y dibujar la cuadrícula
-    createWordSearchGrid(); 
-    
-    // 3. Mostrar la lista de palabras
-    displayWordsList();
-    
-    // 4. Actualizar la información del jugador y el temporizador
+    createMemoryGrid(); 
     updatePlayerInfo();
-    resetTimer(); // Asegura el valor inicial de 60
+    resetTimer();
     startTimer();
 }
 
-function createWordSearchGrid() {
+function createMemoryGrid() {
     wordSearchGrid.innerHTML = '';
-    // Configurar el grid CSS para el tamaño 10x10
-    wordSearchGrid.style.gridTemplateColumns = `repeat(${GRID_SIZE_WS}, 1fr)`;
     
-    // Inicializar la matriz lógica (10x10) con puntos temporales
+    // Crear pares de cartas
+    const values = [...memoryPairs, ...memoryPairs];
+    
+    // Mezclar las cartas
+    values.sort(() => Math.random() - 0.5); 
+    
     grid = [];
-    for (let i = 0; i < GRID_SIZE_WS; i++) {
-        grid[i] = new Array(GRID_SIZE_WS).fill('.');
-    }
+    let cardIndex = 0;
     
-    // Insertar palabras en la cuadrícula (Lógica simplificada de inserción)
-    insertWords(); 
-
-    // Llenar con letras aleatorias y crear elementos DOM
     for (let i = 0; i < GRID_SIZE_WS; i++) {
+        grid[i] = [];
         for (let j = 0; j < GRID_SIZE_WS; j++) {
-            if (grid[i][j] === '.') {
-                // Llenar con una letra mayúscula aleatoria si no hay palabra
-                grid[i][j] = String.fromCharCode(65 + Math.floor(Math.random() * 26)); 
+            if (cardIndex < values.length) {
+                const value = values[cardIndex];
+                
+                const cell = document.createElement('div');
+                cell.className = 'word-search-cell memory-card';
+                cell.id = `ws-cell-${i}-${j}`;
+                cell.dataset.row = i;
+                cell.dataset.col = j;
+                cell.dataset.value = value;
+                
+                cell.addEventListener('click', handleMemoryClick);
+                
+                wordSearchGrid.appendChild(cell);
+                grid[i][j] = value;
+                cardIndex++;
             }
-
-            const cell = document.createElement('div');
-            cell.className = 'word-search-cell';
-            cell.id = `ws-cell-${i}-${j}`;
-            cell.dataset.row = i;
-            cell.dataset.col = j;
-            cell.textContent = grid[i][j];
-
-            // Añadir event listeners para la interacción
-            cell.addEventListener('mousedown', handleCellMouseDown);
-            cell.addEventListener('mouseover', handleCellMouseOver);
-            cell.addEventListener('mouseup', handleCellMouseUp);
-
-            wordSearchGrid.appendChild(cell);
         }
     }
 }
 
-// Función auxiliar para generar posiciones y direcciones
-function insertWords() {
-    const directions = [
-        { dr: 0, dc: 1 }, // horizontal derecha
-        { dr: 1, dc: 0 }, // vertical abajo
-        { dr: 1, dc: 1 }, // diagonal abajo-derecha
-        { dr: 1, dc: -1 } // diagonal abajo-izquierda
-    ];
-
-    words.forEach(word => {
-        let placed = false;
-        let attempts = 0;
-        
-        while (!placed && attempts < 50) {
-            attempts++;
-            const dir = directions[Math.floor(Math.random() * directions.length)];
-            const startRow = Math.floor(Math.random() * GRID_SIZE_WS);
-            const startCol = Math.floor(Math.random() * GRID_SIZE_WS);
-            
-            const len = word.length;
-            const endRow = startRow + (len - 1) * dir.dr;
-            const endCol = startCol + (len - 1) * dir.dc;
-
-            // Verificar si cabe en el tablero
-            if (endRow >= 0 && endRow < GRID_SIZE_WS && endCol >= 0 && endCol < GRID_SIZE_WS) {
-                let canPlace = true;
-                // Verificar colisiones
-                for (let k = 0; k < len; k++) {
-                    const r = startRow + k * dir.dr;
-                    const c = startCol + k * dir.dc;
-                    // Solo si la celda no está vacía y no coincide con la letra de la palabra
-                    if (grid[r][c] !== '.' && grid[r][c] !== word[k]) {
-                        canPlace = false;
-                        break;
-                    }
-                }
-
-                // Si se puede colocar, se coloca
-                if (canPlace) {
-                    for (let k = 0; k < len; k++) {
-                        const r = startRow + k * dir.dr;
-                        const c = startCol + k * dir.dc;
-                        grid[r][c] = word[k];
-                    }
-                    placed = true;
-                }
-            }
-        }
-    });
-}
-
-function handleCellMouseDown(e) {
-    if (foundWords.length === words.length) return; // Juego terminado
-    isMouseDown = true;
-    clearSelection();
+function handleMemoryClick(e) {
+    if (isLocked || foundWords.length === memoryPairs.length) return; 
     
-    const cell = e.target;
-    selectedCells.push(cell);
+    const cell = e.currentTarget;
+    if (cell.classList.contains('found') || cell.classList.contains('selected')) return;
+
     cell.classList.add('selected');
+    selectedCells.push(cell);
+
+    if (selectedCells.length === 2) {
+        isLocked = true;
+        setTimeout(checkMemoryMatch, 500);
+    }
 }
 
-function handleCellMouseOver(e) {
-    if (!isMouseDown || foundWords.length === words.length) return;
+function checkMemoryMatch() {
+    const [cell1, cell2] = selectedCells;
     
-    const cell = e.target;
-    // Permite seleccionar celdas ya encontradas (sin la clase 'found')
-    if (cell.classList.contains('word-search-cell')) { 
-        // Evitar agregar la misma celda dos veces
-        if (selectedCells.length > 0 && selectedCells[selectedCells.length - 1] === cell) return;
+    if (cell1.dataset.value === cell2.dataset.value) {
+        // Encontró un par
+        cell1.classList.remove('selected');
+        cell2.classList.remove('selected');
+        cell1.classList.add('found');
+        cell2.classList.add('found');
         
-        // La nueva celda debe ser adyacente (recta o diagonal) a la última celda seleccionada.
-        if (selectedCells.length > 0) {
-            const lastCell = selectedCells[selectedCells.length - 1];
-            const lastRow = parseInt(lastCell.dataset.row);
-            const lastCol = parseInt(lastCell.dataset.col);
-            const newRow = parseInt(cell.dataset.row);
-            const newCol = parseInt(cell.dataset.col);
-
-            const rowDiff = Math.abs(newRow - lastRow);
-            const colDiff = Math.abs(newCol - lastCol);
-            
-            // Solo permitir movimiento en línea recta o diagonal
-            if ((rowDiff === 1 && colDiff === 0) || (rowDiff === 0 && colDiff === 1) || (rowDiff === 1 && colDiff === 1)) {
-                 selectedCells.push(cell);
-                 cell.classList.add('selected');
-            }
-        }
-    }
-}
-
-function handleCellMouseUp() {
-    if (!isMouseDown || foundWords.length === words.length) return;
-    isMouseDown = false;
-    checkWordSelection();
-}
-
-function clearSelection() {
-    selectedCells.forEach(cell => cell.classList.remove('selected'));
-    selectedCells = [];
-}
-
-function checkWordSelection() {
-    if (selectedCells.length < 2) {
-        clearSelection();
-        return;
-    }
-
-    const selectedWord = selectedCells.map(cell => cell.textContent).join('');
-    const reversedWord = selectedWord.split('').reverse().join('');
-    
-    let wordIndex = -1;
-    let found = false;
-
-    // Verificar palabra normal o invertida
-    if (words.includes(selectedWord) && !foundWords.includes(selectedWord)) {
-        wordIndex = words.indexOf(selectedWord);
-        found = true;
-    } else if (words.includes(reversedWord) && !foundWords.includes(reversedWord)) {
-        wordIndex = words.indexOf(reversedWord);
-        found = true;
-    }
-
-    if (found) {
-        const foundStr = words[wordIndex];
-        foundWords.push(foundStr);
-        
-        // Marcar celdas como encontradas y darlas al jugador actual
-        selectedCells.forEach(cell => {
-            cell.classList.remove('selected');
-            cell.classList.add('found');
-        });
+        const matchedPair = cell1.dataset.value;
+        foundWords.push(matchedPair);
         
         // Actualizar puntuación
         if (currentPlayer === 1) {
             player1Score++;
-        } else if (wordSearchMode === 'pvp') {
+        } else {
             player2Score++;
         }
-
-        updateWordsList();
         
-        if (foundWords.length === words.length) {
+        updatePlayerInfo();
+        
+        if (foundWords.length === memoryPairs.length) {
             endWordSearchGame();
         } else {
-            // *** Lógica unificada de cambio de turno (PALABRA ENCONTRADA) ***
-            currentPlayer = currentPlayer === 1 ? 2 : 1; // Cambiar turno en ambos modos
-            updatePlayerInfo();
-
-            // Si es PvC y le toca a la máquina (Player 2)
-            if (wordSearchMode === 'pvc' && currentPlayer === 2) {
-                clearInterval(timerInterval); // PAUSAR TEMPORIZADOR
-                wordSearchTimer.textContent = '...'; 
-                setTimeout(computerPlay, 1000); 
-            }
+            isLocked = false;
         }
         
     } else {
-        // Palabra no encontrada o ya encontrada, limpiar selección
-        clearSelection();
+        // No coinciden
+        cell1.classList.remove('selected');
+        cell2.classList.remove('selected');
         
-        // *** Lógica unificada de cambio de turno (PALABRA NO ENCONTRADA) ***
-        currentPlayer = currentPlayer === 1 ? 2 : 1; // Cambiar turno en ambos modos
+        // Cambiar turno
+        currentPlayer = currentPlayer === 1 ? 2 : 1;
         updatePlayerInfo();
-
-        // Si es PvC y le toca a la máquina (Player 2)
+        
+        // En modo vs máquina, la máquina juega automáticamente
         if (wordSearchMode === 'pvc' && currentPlayer === 2) {
-            clearInterval(timerInterval); // PAUSAR TEMPORIZADOR
-            wordSearchTimer.textContent = '...'; 
-            setTimeout(computerPlay, 500); 
+            setTimeout(computerPlay, 1000);
+        } else {
+            isLocked = false;
         }
     }
+    
+    selectedCells = [];
 }
 
 function computerPlay() {
-    // La IA es muy básica: pasa el turno y reanuda el juego
+    // Encontrar cartas no encontradas
+    const availableCards = Array.from(document.querySelectorAll('.word-search-cell.memory-card:not(.found):not(.selected)'));
     
-    // Simular que la máquina toma una decisión y pasa el turno.
-    currentPlayer = 1;
-    updatePlayerInfo();
-    
-    // REANUDAR el temporizador para el turno del Jugador 1
-    timerValue = 20; // Reinicia el valor del tiempo para el nuevo turno del jugador
-    startTimer(); 
+    if (availableCards.length >= 2) {
+        // Seleccionar dos cartas al azar
+        const card1 = availableCards[Math.floor(Math.random() * availableCards.length)];
+        const remainingCards = availableCards.filter(card => card !== card1);
+        const card2 = remainingCards[Math.floor(Math.random() * remainingCards.length)];
+        
+        card1.classList.add('selected');
+        card2.classList.add('selected');
+        selectedCells = [card1, card2];
+        
+        setTimeout(() => {
+            if (card1.dataset.value === card2.dataset.value) {
+                // La máquina encontró un par
+                card1.classList.remove('selected');
+                card2.classList.remove('selected');
+                card1.classList.add('found');
+                card2.classList.add('found');
+                
+                foundWords.push(card1.dataset.value);
+                player2Score++;
+                
+                if (foundWords.length === memoryPairs.length) {
+                    endWordSearchGame();
+                } else {
+                    setTimeout(computerPlay, 1000);
+                }
+            } else {
+                // No coinciden
+                card1.classList.remove('selected');
+                card2.classList.remove('selected');
+                currentPlayer = 1;
+                updatePlayerInfo();
+                isLocked = false;
+            }
+            selectedCells = [];
+        }, 1000);
+    }
 }
 
 function updatePlayerInfo() {
     player1.textContent = `Jugador 1: ${player1Score} puntos`;
-    player2.textContent = wordSearchMode === 'pvp' ? `Jugador 2: ${player2Score} puntos` : `Máquina: --`;
+    player2.textContent = wordSearchMode === 'pvp' ? `Jugador 2: ${player2Score} puntos` : `Máquina: ${player2Score} puntos`;
 
     player1.classList.remove('active');
     player2.classList.remove('active');
 
-    if (wordSearchMode === 'pvp') {
-        if (currentPlayer === 1) player1.classList.add('active');
-        if (currentPlayer === 2) player2.classList.add('active');
-    } else { // Modo PvC
-        if (currentPlayer === 1) player1.classList.add('active'); 
+    if (currentPlayer === 1) {
+        player1.classList.add('active');
+    } else {
+        player2.classList.add('active');
     }
 }
 
-function displayWordsList() {
-    wordsList.innerHTML = words.map(word => 
-        `<div class="word-item" data-word="${word}">${word}</div>`
-    ).join('');
-}
-
-function updateWordsList() {
-    // Marcar las palabras encontradas en la lista
-    document.querySelectorAll('.word-item').forEach(item => {
-        if (foundWords.includes(item.dataset.word)) {
-            item.classList.add('found');
-        }
-    });
-}
-
 function startTimer() {
-    // Si ya hay un intervalo, lo limpiamos para evitar duplicados
     if (timerInterval) clearInterval(timerInterval); 
     
     wordSearchTimer.textContent = timerValue;
@@ -405,39 +282,24 @@ function startTimer() {
 
 function resetTimer() {
     clearInterval(timerInterval);
-    timerInterval = null; // Limpiar la variable del intervalo
-    timerValue = 20; // El valor de tiempo para el juego
+    timerInterval = null;
+    timerValue = 20;
     wordSearchTimer.textContent = timerValue;
 }
 
 function timeUp() {
-    // 1. CONDICIÓN DE FIN DE JUEGO: SÓLO si se encuentran todas las palabras
-    if (foundWords.length === words.length) {
+    if (foundWords.length === memoryPairs.length) {
         endWordSearchGame();
         return;
     }
     
-    // 2. CAMBIO DE TURNO (PARA AMBOS MODOS)
-    // El tiempo se acabó, cambia el turno
     currentPlayer = currentPlayer === 1 ? 2 : 1;
     updatePlayerInfo();
     
-    alert(`¡Tiempo agotado! Turno del Jugador ${currentPlayer}`);
-    
-    // 3. LÓGICA PVC VS PVP
     if (wordSearchMode === 'pvc' && currentPlayer === 2) {
-        // Pausar y llamar a la IA (que devolverá el turno a P1)
-        clearInterval(timerInterval);
-        wordSearchTimer.textContent = '...'; // Indicador visual
-        
-        // Reiniciamos el valor del temporizador para el siguiente turno
-        // Esto se maneja en computerPlay(), pero lo ponemos aquí también por seguridad.
-        timerValue = 20; 
-        
-        setTimeout(computerPlay, 500); // Llama a la máquina
+        setTimeout(computerPlay, 500);
     } else {
-        // Reiniciamos el valor del temporizador y lo iniciamos para el turno humano (o PvP)
-        timerValue = 20; 
+        timerValue = 20;
         startTimer(); 
     }
 }
@@ -447,15 +309,15 @@ function endWordSearchGame() {
     wordSearchResult.style.display = 'block';
     
     let message = '';
-    // Determinar ganador por puntuación
+    
     if (player1Score > player2Score) {
-        message = `¡Fin del juego! Ganador: Jugador 1 con ${player1Score} palabras.`;
+        message = `¡Fin del juego! Ganador: Jugador 1 con ${player1Score} pares.`;
         wordSearchResult.className = 'result-message win';
     } else if (player2Score > player1Score) {
-        message = `¡Fin del juego! Ganador: ${wordSearchMode === 'pvp' ? 'Jugador 2' : 'Máquina'} con ${player2Score} palabras.`;
+        message = `¡Fin del juego! Ganador: ${wordSearchMode === 'pvp' ? 'Jugador 2' : 'Máquina'} con ${player2Score} pares.`;
         wordSearchResult.className = 'result-message win';
     } else {
-        message = `¡Empate! Ambos encontraron ${player1Score} palabras.`;
+        message = `¡Empate! Ambos encontraron ${player1Score} pares.`;
         wordSearchResult.className = 'result-message tie';
     }
     
@@ -465,25 +327,14 @@ function endWordSearchGame() {
 function resetWordSearchGame() {
     clearInterval(timerInterval);
     wordSearchGrid.innerHTML = '';
-    wordsList.innerHTML = '';
     wordSearchResult.style.display = 'none';
-    
-    // Limpiar las clases de selección
-    document.querySelectorAll('.word-search-cell.selected').forEach(cell => cell.classList.remove('selected'));
-    document.querySelectorAll('.word-search-cell.found').forEach(cell => cell.classList.remove('found'));
 }
 
-
-// ==========================================================
-// --- Lógica del juego de la Serpiente ---
-// ==========================================================
+// --- JUEGO DE LA SERPIENTE ---
 
 function initSnakeGame() {
-    // Crear la cuadrícula
     snakeGrid.innerHTML = '';
-    snakeGrid.style.gridTemplateColumns = `repeat(${GRID_SIZE}, 1fr)`;
-    snakeGrid.style.gridTemplateRows = `repeat(${GRID_SIZE}, 1fr)`;
-
+    
     for (let i = 0; i < GRID_SIZE; i++) {
         for (let j = 0; j < GRID_SIZE; j++) {
             const cell = document.createElement('div');
@@ -493,7 +344,6 @@ function initSnakeGame() {
         }
     }
     
-    // Inicializar serpiente en el centro
     snake = [{row: Math.floor(GRID_SIZE / 2), col: Math.floor(GRID_SIZE / 2)}];
     direction = 'right';
     nextDirection = 'right';
@@ -506,12 +356,10 @@ function initSnakeGame() {
 }
 
 function drawSnake() {
-    // Limpiar celdas de serpiente anteriores
     document.querySelectorAll('.snake-cell.snake').forEach(cell => {
         cell.classList.remove('snake');
     });
     
-    // Dibujar nueva serpiente
     snake.forEach(segment => {
         const cell = document.getElementById(`cell-${segment.row}-${segment.col}`);
         if (cell) {
@@ -521,7 +369,6 @@ function drawSnake() {
 }
 
 function generateFood() {
-    // Limpiar comida anterior
     document.querySelectorAll('.snake-cell.food').forEach(cell => {
         cell.classList.remove('food');
     });
@@ -536,7 +383,6 @@ function generateFood() {
     
     food = newFood;
     
-    // Dibujar comida
     const foodCell = document.getElementById(`cell-${food.row}-${food.col}`);
     if (foodCell) {
         foodCell.classList.add('food');
@@ -546,10 +392,8 @@ function generateFood() {
 function moveSnake() {
     if (isPaused) return;
     
-    // La dirección actual toma el valor de la dirección pendiente
     direction = nextDirection;
     
-    // Calcular nueva cabeza
     const head = {...snake[0]};
     switch(direction) {
         case 'up': head.row--; break;
@@ -558,45 +402,36 @@ function moveSnake() {
         case 'right': head.col++; break;
     }
     
-    // Verificar colisiones con bordes
     if (head.row < 0 || head.row >= GRID_SIZE || head.col < 0 || head.col >= GRID_SIZE) {
         gameOver();
         return;
     }
     
-    // Verificar colisiones consigo misma (cuerpo, excluyendo la cola que se va a mover)
     if (snake.some((segment, index) => index > 0 && segment.row === head.row && segment.col === head.col)) {
         gameOver();
         return;
     }
     
-    // Agregar nueva cabeza
     snake.unshift(head);
     
-    // Verificar si comió comida
     if (head.row === food.row && head.col === food.col) {
-        // Incrementa score, NO quita la cola
         score++;
         snakeScore.textContent = score;
         generateFood();
     } else {
-        // Quitar cola si no comió
         snake.pop();
     }
     
     drawSnake();
 }
 
-// Función para manejar teclas - CORREGIDA
 function handleKeyPress(e) {
     if (isPaused) return;
     
-    // Prevenir el comportamiento por defecto de las flechas (scroll)
     if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)) {
         e.preventDefault();
     }
     
-    // Actualizar la siguiente dirección (nextDirection)
     switch(e.key) {
         case 'ArrowUp':
             if (direction !== 'down') nextDirection = 'up';
@@ -618,7 +453,6 @@ function startSnakeGame() {
     
     isPaused = false;
     
-    // Agregar event listener para teclas
     document.addEventListener('keydown', handleKeyPress);
     
     if (!gameInterval) {
@@ -631,19 +465,15 @@ function pauseSnakeGame() {
     
     isPaused = true;
     
-    // Remover event listener para evitar movimientos mientras está pausado
     document.removeEventListener('keydown', handleKeyPress);
 }
 
 function resetSnakeGame() {
-    // Detener juego
     clearInterval(gameInterval);
     gameInterval = null;
     
-    // Remover event listener de teclas
     document.removeEventListener('keydown', handleKeyPress);
     
-    // Reiniciar variables y redibujar
     initSnakeGame(); 
 }
 
